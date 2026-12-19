@@ -1,0 +1,69 @@
+
+use anchor_lang::prelude::*;
+
+declare_id!("11111111111111111111111111111111");
+
+#[program]
+pub mod grok_video_studio {
+    use super::*;
+
+    pub fn create_video_project(
+        ctx: Context<CreateProject>,
+        prompt: String,
+    ) -> Result<()> {
+        let project = &mut ctx.accounts.project;
+
+        project.owner = ctx.accounts.user.key();
+        project.prompt = prompt;
+        project.video_url = String::new();
+        project.status = 0;
+
+        Ok(())
+    }
+
+    pub fn update_video(
+        ctx: Context<UpdateVideo>,
+        video_url: String,
+    ) -> Result<()> {
+        let project = &mut ctx.accounts.project;
+
+        project.video_url = video_url;
+        project.status = 1;
+
+        Ok(())
+    }
+}
+
+#[derive(Accounts)]
+pub struct CreateProject<'info> {
+    #[account(
+        init,
+        payer = user,
+        space = 8 + 32 + 512 + 256 + 1
+    )]
+    pub project: Account<'info, VideoProject>,
+
+    #[account(mut)]
+    pub user: Signer<'info>,
+
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+pub struct UpdateVideo<'info> {
+    #[account(
+        mut,
+        has_one = owner
+    )]
+    pub project: Account<'info, VideoProject>,
+
+    pub owner: Signer<'info>,
+}
+
+#[account]
+pub struct VideoProject {
+    pub owner: Pubkey,
+    pub prompt: String,
+    pub video_url: String,
+    pub status: u8,
+}
